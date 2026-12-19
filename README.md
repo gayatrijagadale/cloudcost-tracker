@@ -66,7 +66,7 @@ Errors return JSON: `{ "message": "Validation failed", "errors": ["Monthly cost 
 **Prerequisites:** Node.js 18+, Git, and a MongoDB database (free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster or local MongoDB).
 
 ```bash
-git clone https://github.com/<your-username>/cloudcost-tracker.git
+git clone https://github.com/<gayatrijagadale>/cloudcost-tracker.git
 cd cloudcost-tracker
 
 # backend
@@ -107,25 +107,46 @@ Tests use an in-memory MongoDB, so they do not touch your real database. (The fi
 ## Screenshots
 
 <!-- Add your own screenshots to docs/screenshots/ and link them here -->
-![Dashboard](docs/screenshots/dashboard.png)
-![Validation](docs/screenshots/validation.png)
+![Dashboard](Doc/Screenshot/Dashboard.png)
+![Validation](Doc/Screenshot/validation.png)
 
 Demo video: <add link>
 
 ## AI development experience (Code0)
 
-<!-- WRITE THIS IN YOUR OWN WORDS from your real usage. Describe overall how you used Code0
-     (understanding code, generating drafts, debugging, refactoring, tests) and how you checked its output. -->
+I used Code0 throughout development to understand unfamiliar patterns, verify my implementation decisions, and identify missing test cases. In each case I read the relevant source file myself and cross-checked the output against the running app or test results before accepting it.
 
 ### Code0 tasks
 
-<!-- Replace with 3-5 real entries from your notes. Suggested format: -->
+**1. Understanding the MongoDB aggregation pipeline**
+- Prompt: "Explain this MongoDB aggregation pipeline — what does each stage do and why are terminated resources excluded?"
+- What Code0 produced: Explained $match (filters terminated), $group (sums monthlyCost per service, counts resources), $sort (highest cost first), and why terminated resources are excluded.
+- What I verified myself: Opened resourceController.js and traced each stage; confirmed in resource.test.js that the terminated RDS resource costing 999 is absent from the 30 grand total.
+- Outcome: Understood the pipeline well enough to explain every stage without notes.
 
-**1. <task>**
-- Prompt / what I asked Code0:
-- What Code0 produced:
-- What I verified or changed myself:
-- Outcome:
+**2. Why the error handler needs exactly 4 parameters**
+- Prompt: "Explain how this middleware works and why it needs 4 parameters."
+- What Code0 produced: Explained that Express identifies error-handling middleware solely by the 4-parameter signature (err, req, res, next), and listed how ValidationError / CastError / bad JSON / err.status / 500 each map to a response.
+- What I verified myself: Read errorHandler.js and confirmed each branch; checked that it is registered after the routes in app.js.
+- Outcome: Can explain the 4-parameter rule and the error-type branching from memory.
+
+**3. Identifying missing test cases for the summary endpoint**
+- Prompt: "What edge cases are missing here? Suggest 2 more test cases."
+- What Code0 produced: (1) Empty summary should return { grandTotal: 0, byService: [] }. (2) Stopped resources should be included in the cost total (distinct from the terminated-exclusion case).
+- What I verified myself: Checked resource.test.js to confirm neither case was already covered.
+- Outcome: Two concrete test cases I can add if asked to extend the suite.
+
+**4. Why runValidators: true is needed in update but not create**
+- Prompt: "Why is runValidators: true needed in update but not in create?"
+- What Code0 produced: create() runs validators automatically; findByIdAndUpdate skips them unless runValidators: true is passed explicitly.
+- What I verified myself: Checked the update call in resourceController.js and confirmed both new: true and runValidators: true are present; ran the "validates on update" test to see it catch a negative cost.
+- Outcome: Can explain this Mongoose behaviour clearly — it is a common gotcha.
+
+**5. Understanding the useResources custom hook**
+- Prompt: "Explain what this custom hook does and why this logic isn't directly in App.jsx."
+- What Code0 produced: Described the state held (items, summary, filters, loading, error), concurrent loading with Promise.all, useCallback stabilising load so useEffect does not loop, and the separation of data concerns from rendering.
+- What I verified myself: Read useResources.js and App.jsx side by side; confirmed the hook exposes reload() and that App.jsx only handles UI actions (edit, delete, form save).
+- Outcome: Understood the separation of concerns and can explain the useCallback + useEffect dependency chain.
 
 ## Testing and known limitations
 
